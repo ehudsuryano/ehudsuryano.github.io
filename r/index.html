@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A recipe from Before It Goes</title>
+<meta property="og:title" content="A recipe from Before It Goes">
+<meta property="og:description" content="Open it to see the ingredients and steps, or save it in the Before It Goes app.">
+<meta property="og:image" content="https://ehudsuryano.github.io/r/icon.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.png">
+<!--
+  Recipe links from the Before It Goes app (src/domain/recipe-link.ts in the app's repo):
+    https://ehudsuryano.github.io/r/#<data>
+  <data> is the recipe as compact JSON, deflated (raw) and base64url-encoded. It sits after the "#",
+  which browsers never send to this site: the recipe is only in the link. With the app installed,
+  Android opens these links in the app (see /.well-known/assetlinks.json); this page is for everyone else.
+-->
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #FFF8E7; --surface: #FFFFFF; --muted-surface: #E6EEE3; --fg: #24362B; --muted: #566457;
+    --border: #D7DED3; --accent: #245C43; --on-accent: #FFFFFF; --leaf: #739A65;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14231B; --surface: #1E3026; --muted-surface: #293E30; --fg: #F7F5EE; --muted: #BAC8B9;
+      --border: #405544; --accent: #A9D5AD; --on-accent: #14231B; --leaf: #A9D5AD;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 20px 16px 56px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  header img { width: 44px; height: 44px; border-radius: 10px; }
+  header span { font-weight: 700; font-size: 1.05rem; }
+  h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 6px; overflow-wrap: anywhere; }
+  h2 { font-size: 1.15rem; margin: 28px 0 10px; color: var(--accent); }
+  .meta { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 4px 16px; }
+  ul.ingredients { list-style: none; margin: 0; padding: 0; }
+  ul.ingredients li { padding: 10px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  ul.ingredients li:last-child { border-bottom: 0; }
+  .optional { color: var(--muted); }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
+  ol.steps li { counter-increment: step; display: flex; gap: 12px; margin: 0 0 14px; overflow-wrap: anywhere; }
+  ol.steps li::before {
+    content: counter(step); flex: none; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--muted-surface); color: var(--accent); font-weight: 700; display: grid; place-items: center; font-size: .95rem;
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 0; }
+  .button {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
+    border-radius: 24px; font-weight: 600; text-decoration: none; border: 1.5px solid var(--accent);
+  }
+  .primary { background: var(--accent); color: var(--on-accent); }
+  .secondary { color: var(--accent); }
+  .note { color: var(--muted); font-size: .9rem; margin-top: 28px; }
+  a { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.png" alt=""><span>Before It Goes</span></header>
+
+  <div id="recipe" hidden>
+    <h1 id="title" dir="auto"></h1>
+    <p class="meta" id="meta" dir="auto"></p>
+    <div class="actions">
+      <a class="button primary" id="open" hidden></a>
+      <a class="button secondary" id="get" href="https://play.google.com/store/apps/details?id=ehudsuryano.bigrecipes"></a>
+    </div>
+    <section id="ingredients-section" hidden>
+      <h2 id="ingredients-heading"></h2>
+      <div class="card"><ul class="ingredients" id="ingredients" dir="auto"></ul></div>
+    </section>
+    <section id="steps-section" hidden>
+      <h2 id="steps-heading"></h2>
+      <ol class="steps" id="steps" dir="auto"></ol>
+    </section>
+    <p id="short" hidden></p>
+    <p id="source" hidden><a id="source-link" rel="noopener nofollow"></a></p>
+    <p class="note" id="note"></p>
+  </div>
+
+  <div id="problem" hidden>
+    <h1 id="problem-title"></h1>
+    <p id="problem-body"></p>
+    <div class="actions"><a class="button secondary" id="get2" href="https://play.google.com/store/apps/details?id=ehudsuryano.bigrecipes"></a></div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var HE_TEXT = {
+    open: 'פתיחה ב-Before It Goes', get: 'להורדת Before It Goes', ingredients: 'מצרכים', steps: 'אופן ההכנה',
+    optional: 'לא חובה', serves: function (n) { return n === 1 ? 'מנה אחת' : n + ' מנות'; }, minutes: function (n) { return n + ' דקות'; },
+    short: 'המתכון הזה נפתח באפליקציה Before It Goes.', original: 'למתכון המקורי',
+    note: 'המתכון נמצא בתוך הקישור עצמו ולא נשמר בשום שרת. Before It Goes עוזרת להשתמש באוכל לפני שהוא מתקלקל ומציעה מתכונים לפי מה שיש לכם.',
+    badTitle: 'הקישור לא שלם', badBody: 'אולי הוא נחתך כשהועתק. בקשו מהשולח לשתף אותו שוב.',
+    oldTitle: 'הדפדפן הזה ישן מדי', oldBody: 'פתחו את הקישור בדפדפן מעודכן, או באפליקציה Before It Goes.'
+  };
+  var EN_TEXT = {
+    open: 'Open in Before It Goes', get: 'Get Before It Goes', ingredients: 'Ingredients', steps: 'Steps',
+    optional: 'optional', serves: function (n) { return 'Serves ' + n; }, minutes: function (n) { return n + ' min'; },
+    short: 'This recipe opens in the Before It Goes app.', original: 'Original recipe',
+    note: 'The recipe is inside this link; it isn’t stored on any server. Before It Goes helps you use food before it goes off and suggests recipes for what you have.',
+    badTitle: 'This link is incomplete', badBody: 'It may have been cut off when it was copied. Ask the sender to share it again.',
+    oldTitle: 'This browser is too old', oldBody: 'Open the link in an up-to-date browser, or in the Before It Goes app.'
+  };
+  var T;
+  function $(id) { return document.getElementById(id); }
+  function text(id, value) { $(id).textContent = value; }
+  // The page speaks the recipe's language (Hebrew recipe → Hebrew page), else the browser's.
+  function useLanguage(he) {
+    T = he ? HE_TEXT : EN_TEXT;
+    document.documentElement.lang = he ? 'he' : 'en';
+    document.documentElement.dir = he ? 'rtl' : 'ltr';
+    ['get', 'get2'].forEach(function (id) { text(id, T.get); });
+  }
+  useLanguage(/^he|^iw/i.test(navigator.language || ''));
+
+  function problem(title, body) {
+    text('problem-title', title); text('problem-body', body); $('problem').hidden = false;
+  }
+
+  function fromBase64Url(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function str(v, max) { return typeof v === 'string' && v.trim() && v.length <= max ? v : null; }
+  function count(v) { return typeof v === 'number' && Math.floor(v) === v && v > 0 && v <= 10000 ? v : null; }
+  function list(v, max) { return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && x.trim(); }).slice(0, max) : []; }
+
+  function show(d, packed) {
+    var title = str(d.t, 300);
+    if (d.v !== 1 || !title) return problem(T.badTitle, T.badBody);
+    useLanguage(/[\u0590-\u05FF]/.test(title));
+    document.title = title + ' · Before It Goes';
+    text('title', title);
+    var meta = [];
+    if (count(d.s)) meta.push(T.serves(d.s));
+    if (count(d.m)) meta.push(T.minutes(d.m));
+    text('meta', meta.join(' · '));
+
+    var ingredients = list(d.i, 80), optional = Array.isArray(d.o) ? d.o : [];
+    if (ingredients.length) {
+      text('ingredients-heading', T.ingredients);
+      ingredients.forEach(function (line, i) {
+        var li = document.createElement('li');
+        li.textContent = line;
+        if (optional.indexOf(i) >= 0 && !/optional|לא חובה|אופציונלי/i.test(line)) {
+          var span = document.createElement('span');
+          span.className = 'optional';
+          span.textContent = ' (' + T.optional + ')';
+          li.appendChild(span);
+        }
+        $('ingredients').appendChild(li);
+      });
+      $('ingredients-section').hidden = false;
+    }
+    var steps = list(d.p, 60);
+    if (steps.length) {
+      text('steps-heading', T.steps);
+      steps.forEach(function (step) {
+        var li = document.createElement('li');
+        var span = document.createElement('span');
+        span.textContent = step;
+        li.appendChild(span);
+        $('steps').appendChild(li);
+      });
+      $('steps-section').hidden = false;
+    }
+    if (!ingredients.length) { text('short', T.short); $('short').hidden = false; }
+
+    var source = str(d.u, 2000);
+    if (source && /^https:\/\//i.test(source)) {
+      $('source-link').href = source;
+      text('source-link', T.original);
+      $('source').hidden = false;
+    }
+
+    // Android: open the app with the same recipe (it reads "?d="), or fall back to Google Play.
+    if (/Android/i.test(navigator.userAgent)) {
+      var play = 'https://play.google.com/store/apps/details?id=ehudsuryano.bigrecipes';
+      var open = $('open');
+      open.href = 'intent://r/?d=' + packed + '#Intent;scheme=bigrecipes;package=ehudsuryano.bigrecipes;S.browser_fallback_url=' +
+        encodeURIComponent(play) + ';end';
+      text('open', T.open);
+      open.hidden = false;
+    }
+    text('note', T.note);
+    $('recipe').hidden = false;
+  }
+
+  // Another recipe link opened in the same tab only changes the part after "#": show that one.
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  var packed = location.hash.slice(1) || (new URLSearchParams(location.search).get('d') || '');
+  if (!packed || packed.length > 20000 || !/^[A-Za-z0-9_-]+=*$/.test(packed)) return problem(T.badTitle, T.badBody);
+  if (typeof DecompressionStream === 'undefined') return problem(T.oldTitle, T.oldBody);
+  try {
+    var stream = new Blob([fromBase64Url(packed)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    new Response(stream).text().then(function (json) { show(JSON.parse(json), packed); }, function () { problem(T.badTitle, T.badBody); });
+  } catch (e) {
+    problem(T.badTitle, T.badBody);
+  }
+})();
+</script>
+</body>
+</html>

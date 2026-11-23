@@ -1,0 +1,23 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ehudsuryano.bigrecipes",
+      "sha256_cert_fingerprints": [
+        "A9:27:32:52:FC:28:ED:91:3E:E6:E1:E4:E4:D0:36:42:84:6A:36:4B:D1:F1:D5:94:1F:3E:45:40:80:33:FE:4F",
+        "27:5C:50:9F:97:84:0A:9F:E6:6D:C2:BC:55:B7:D0:B1:EC:8D:6E:31:03:81:14:27:C8:D5:DA:6C:7B:84:A5:1C"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ehudsuryano.bigrecipes.test",
+      "sha256_cert_fingerprints": [
+        "27:5C:50:9F:97:84:0A:9F:E6:6D:C2:BC:55:B7:D0:B1:EC:8D:6E:31:03:81:14:27:C8:D5:DA:6C:7B:84:A5:1C"
+      ]
+    }
+  }
+]
